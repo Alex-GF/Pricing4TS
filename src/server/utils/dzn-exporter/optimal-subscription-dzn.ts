@@ -1,6 +1,7 @@
 import { Pricing } from '../../../types';
 import {
   calculateAddOnsUsageLimitsExtensionsMatrix,
+  calculateAddOnsUsageLimitsMatrix,
   getAddOnPrices,
   isScalableAddOn,
 } from '../../../main/models/pricing2yaml/addon';
@@ -31,6 +32,7 @@ export function generateOptimalSubscriptionDZN(
   const addOns = pricing.addOns ?? {};
   const usageLimits = pricing.usageLimits ?? {};
   const extensions = calculateAddOnsUsageLimitsExtensionsMatrix(usageLimits, addOns);
+  const replacements = calculateAddOnsUsageLimitsMatrix(usageLimits, addOns);
   const requirements = Array.isArray(filters.usageLimits)
     ? filters.usageLimits : [filters.usageLimits ?? {}];
   const requestedUsage = getUsageLimitNames(usageLimits).map(name =>
@@ -70,7 +72,7 @@ export function generateOptimalSubscriptionDZN(
   });
 
   const minimumQuota = requestedUsage.map((_, usage) =>
-    Math.min(0, ...planQuotas.map(row => row[usage]))
+    Math.min(0, ...planQuotas.map(row => row[usage]), ...replacements.map(row => row[usage]))
       + bounds.reduce((total, { max }, index) => {
         if (extensions[index][usage] >= 0) return total;
         if (max === Infinity) {

@@ -130,3 +130,71 @@ test('a custom price is reported as unknown, even when it is the first plan', as
   const result = await pricing.getOptimalSubscription({ features: ['audit'] });
   expect(result).toMatchObject({ subscription: { plan: 'BASIC', addOnQuantities: { auditLogs: 1 } }, cost: null });
 });
+
+const replacementPricing = `
+saasName: Quota Replacement
+syntaxVersion: '3.0'
+version: '1'
+createdAt: 2026-01-01
+currency: EUR
+features:
+  members:
+    type: DOMAIN
+    valueType: BOOLEAN
+    defaultValue: true
+usageLimits:
+  seats:
+    type: NON_RENEWABLE
+    valueType: NUMERIC
+    defaultValue: 100
+    linkedFeatures: [members]
+plans:
+  BASIC:
+    price: 10
+    features: null
+addOns:
+  highQuota:
+    price: 5
+    usageLimits:
+      seats:
+        value: 500
+  lowQuota:
+    price: 4
+    usageLimits:
+      seats:
+        value: 300
+  zeroQuota:
+    price: 1
+    usageLimits:
+      seats:
+        value: 0
+  seatsPack:
+    price: 2
+    usageLimitsExtensions:
+      seats:
+        value: 50
+`;
+
+test('a selected override replaces the plan quota before per-unit extensions are applied', async () => {
+  const service = new PricingService(retrievePricingFromText(replacementPricing));
+  const replacement = await service.getOptimalSubscription({ usageLimits: { seats: 500 } });
+  expect(replacement.subscription.usageLimits).toEqual([{ seats: 500 }]);
+  const extended = await service.getOptimalSubscription({ usageLimits: { seats: 590 } });
+  expect(extended).toMatchObject({
+    subscription: { addOnQuantities: { highQuota: 1, seatsPack: 2 }, usageLimits: [{ seats: 600 }] },
+    cost: 19,
+  });
+});
+
+test('binary enumeration distinguishes zero from no override and takes the highest selected override', async () => {
+  const service = new PricingService(retrievePricingFromText(replacementPricing));
+  const { allSolutions } = await service.runPricingOperation(PricingOperation.CONFIGURATION_SPACE);
+  expect(allSolutions).toHaveLength(16);
+  const quotas = new Map(allSolutions?.map(solution =>
+    [solution.selected_addons.join(''), solution.subscription_usage_limits[0]]
+  ));
+  expect(quotas.get('0000')).toBe(100);
+  expect(Math.abs(quotas.get('0010') ?? NaN)).toBe(0);
+  expect(quotas.get('0011')).toBe(50);
+  expect(quotas.get('1101')).toBe(550);
+});
