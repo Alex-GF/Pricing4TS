@@ -1,4 +1,5 @@
 import type { Feature, AddOn, Plan } from '../../../types';
+import { isScalableAddOn } from '../../models/pricing2yaml/addon';
 import { ExtractedPricing, generateEmptyPricing, Pricing } from '../../models/pricing2yaml/pricing';
 import type { ContainerUsageLimits, UsageLimit } from '../../models/pricing2yaml/usage-limit';
 import {
@@ -273,9 +274,8 @@ function parseAddOn(addon: AddOn, pricing: Pricing): AddOn {
     }
 
     const minQuantity = validateSubscriptionConstraintMinQuantity(addon.subscriptionConstraints?.minQuantity)
-    const isScalableAddon = Object.keys(addon.features).length === 0 && Object.keys(addon.usageLimits).length === 0 && Object.keys(addon.usageLimitsExtensions).length > 0;
-    
-    if (isScalableAddon){
+
+    if (isScalableAddOn(addon)) {
       addon.subscriptionConstraints = {
         minQuantity: minQuantity,
         maxQuantity: validateSubscriptionConstraintMaxQuantity(addon.subscriptionConstraints?.maxQuantity, minQuantity),

@@ -1,9 +1,10 @@
 import { AddOn, Plan, Pricing } from '../../types';
 import PricingCSP from '../models/minizinc/minizinc';
+import { generateOptimalSubscriptionDZN } from '../utils/dzn-exporter/optimal-subscription-dzn';
 import { pricing2DZN } from '../utils/dzn-exporter/pricing-dzn-exporter';
 import { PricingOperation } from '../models/minizinc/minizinc';
 import { ErrorMessage } from 'minizinc';
-import { CspSolution } from '../types';
+import { CspSolution, OptimizationFilters, OptimizationObjective, OptimalSubscription } from '../types';
 import { explain } from '../utils/minizinc-explanator';
 import { getPlanPrices } from '../../main/models/pricing2yaml/plan';
 import { getAddOnPrices } from '../../main/models/pricing2yaml/addon';
@@ -34,10 +35,57 @@ export default class PricingService {
     this.pricing = pricing;
   }
 
-  async runPricingOperation(pricingOperation: PricingOperation) {
+  async runPricingOperation(pricingOperation: PricingOperation, filters: OptimizationFilters = {}) {
     const dznPricing = pricing2DZN(this.pricing);
     const model = new PricingCSP();
-    return model.runPricingOperation(pricingOperation, dznPricing);
+    if (pricingOperation !== PricingOperation.CHEAPEST_FILTER && pricingOperation !== PricingOperation.MOST_EXPENSIVE_FILTER) {
+      return model.runPricingOperation(pricingOperation, dznPricing);
+    }
+
+    const objective = pricingOperation === PricingOperation.CHEAPEST_FILTER ? 'minimize' : 'maximize';
+    const { filtersDzn, unboundedDzn } = generateOptimalSubscriptionDZN(this.pricing, filters, objective);
+    const data = dznPricing + '\n' + filtersDzn;
+    if (unboundedDzn) {
+      const feasibility = await model.runPricingOperation(PricingOperation.UNBOUNDED_COST_FEASIBILITY, data + unboundedDzn);
+      if (feasibility.solution) {
+        throw new Error('The maximum subscription cost is unbounded. Set maxPrice or maxSubscriptionSize.');
+      }
+    }
+    return model.runPricingOperation(pricingOperation, data);
+  }
+
+  async getOptimalSubscription(
+    filters: OptimizationFilters = {},
+    objective: OptimizationObjective = 'minimize'
+  ): Promise<OptimalSubscription> {
+    const operation = objective === 'minimize' ? PricingOperation.CHEAPEST_FILTER : PricingOperation.MOST_EXPENSIVE_FILTER;
+    const result = await this.runPricingOperation(operation, filters);
+    const solution = result.solution?.output.json as CspSolution | undefined;
+    if (!solution) throw new Error('No solution found for the given filters.');
+
+    const plan = Object.keys(this.pricing.plans ?? {})[solution.selected_plan - 1];
+    const addOnKeys = Object.keys(this.pricing.addOns ?? {});
+    const quantities = solution.addon_quantities ?? solution.selected_addons;
+    const addOnQuantities = Object.fromEntries(
+      addOnKeys.map((name, index) => [name, quantities[index]] as const).filter(([, quantity]) => quantity > 0)
+    );
+    const addOns = Object.keys(addOnQuantities);
+    const hasUnknownPrice = (plan !== undefined && typeof this.pricing.plans?.[plan].price !== 'number')
+      || addOns.some(name => typeof this.pricing.addOns?.[name].price !== 'number');
+    const usageLimitNames = Object.keys(this.pricing.usageLimits ?? {});
+
+    return {
+      subscription: {
+        plan,
+        addOns,
+        addOnQuantities,
+        features: Object.keys(this.pricing.features).filter((_, index) => solution.subscription_features[index] === 1),
+        usageLimits: solution.subscription_usage_limits.flatMap((value, index) =>
+          value > 0 ? [{ [usageLimitNames[index]]: value }] : []
+        ),
+      },
+      cost: hasUnknownPrice ? null : solution.subscription_cost_cents! / 100,
+    };
   }
 
   async getConfigurationSpace(){

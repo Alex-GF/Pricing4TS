@@ -37,7 +37,7 @@ export function getPlanPrices(plans?: Record<string, Plan>): number[] {
     if (typeof price === 'number') {
       prices.push(price);
     } else if (typeof price === 'string') {
-      prices.push(10 * prices[i - 1]);
+      prices.push(10 * (prices[i - 1] ?? 10));
     }
   }
 

@@ -31,6 +31,8 @@ array[USAGE_LIMITS, FEATURES] of int: linked_features; % The position (i,j) indi
 
 array[ADDONS, FEATURES] of int: addons_features; % The position (i,j) indicates wether the add-on i includes the feature j
 array[ADDONS, USAGE_LIMITS] of float: addons_usage_limits; % The position (i,j) indicates the value of the usage limit j in the add-on i.
+% Track declared replacements separately so an explicit zero can replace a quota.
+array[ADDONS, USAGE_LIMITS] of int: addons_replaces_usage_limit;
 array[ADDONS, USAGE_LIMITS] of float: addons_usage_limits_extensions; % The position (i,j) indicates the extension of the limit imposed by the usage limit j in the subscription when contracting the add-on i.
 array[ADDONS, PLANS] of int: addons_available_for; % The position (i,j) indicates whether the add-on i is available for the plan j
 array[ADDONS, ADDONS] of int: addons_depends_on; % The position (i,j) indicates whether the add-on i depends on the addon j, which means they have to be in the same subscription
@@ -41,15 +43,17 @@ array[ADDONS, ADDONS] of int: addons_excludes; % The position (i,j) indicates wh
 % ---------------------
 
 array[FEATURES] of var 0..1: subscription_features;
-array[USAGE_LIMITS] of var 0.0..unlimited: subscription_usage_limits;
+array[USAGE_LIMITS] of var float: subscription_usage_limits;
 
 var int: selected_plan;
 
 array[ADDONS] of var 0..1: selected_addons;
 array[FEATURES] of var 0..1: features_included_in_selected_addons;
-array[USAGE_LIMITS] of var 0.0..unlimited: usage_limits_included_in_selected_addons;
+array[USAGE_LIMITS] of var float: usage_limits_included_in_selected_addons;
 
-% var float: subscription_cost;
+constraint forall(u in USAGE_LIMITS)(
+  subscription_usage_limits[u] >= 0 /\ usage_limits_included_in_selected_addons[u] >= 0
+);
 
 % -----------------------
 % ----- CONSTRAINTS -----

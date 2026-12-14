@@ -34,6 +34,9 @@ export function formatMatrixToString(target: string[], dataMatrix: number[][]): 
     throw Error('Names array has to be equal to the number of rows of the matrix');
   }
 
+  if (dataMatrix[0].length === 0) {
+    return '';
+  }
   const padding = '    ';
 
   for (let i = 0; i < dataMatrix.length; i++) {

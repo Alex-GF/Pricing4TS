@@ -147,20 +147,22 @@ function generateAddOnsChunks(pricing: Pricing): string {
     return '';
   }
 
-  if (!pricing.usageLimits) {
-    return '';
-  }
-
+  const usageLimits = pricing.usageLimits ?? {};
   const addOnNames = getAddOnNames(pricing.addOns);
   const planNames = getPlanNames(pricing.plans);
 
   const addOnsFeatureMatrix = calculateAddOnsFeaturesMatrix(pricing.features, pricing.addOns);
   const addOnsUsageLimitsMatrix = calculateAddOnsUsageLimitsMatrix(
-    pricing.usageLimits,
+    usageLimits,
     pricing.addOns
   );
+  const replacements = Object.values(pricing.addOns).map(addOn =>
+    Object.values(usageLimits).map(limit => Number(
+      Object.prototype.hasOwnProperty.call(addOn.usageLimits ?? {}, limit.name)
+    ))
+  );
   const addOnsUsageLimitsExtensionsMatrix = calculateAddOnsUsageLimitsExtensionsMatrix(
-    pricing.usageLimits,
+    usageLimits,
     pricing.addOns
   );
   const addOnsAvailableForMatrix = calculateAddOnAvailableForMatrix(planNames, pricing.addOns);
@@ -179,6 +181,12 @@ function generateAddOnsChunks(pricing: Pricing): string {
       row: DZNKeywords.AddOns,
       col: DZNKeywords.UsageLimits,
       value: formatMatrixToString(addOnNames, addOnsUsageLimitsMatrix),
+    },
+    {
+      left: DZNKeywords.AddOnsReplacesUsageLimit,
+      row: DZNKeywords.AddOns,
+      col: DZNKeywords.UsageLimits,
+      value: formatMatrixToString(addOnNames, replacements),
     },
     {
       left: DZNKeywords.AddOnsUsageLimitsExtensions,
