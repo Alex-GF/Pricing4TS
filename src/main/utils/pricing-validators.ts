@@ -14,6 +14,7 @@ import { isAutomationType, isIntegrationType } from '../models/pricing2yaml/feat
 
 const VERSION_REGEXP = /^\d+\.\d+$/;
 const unlimitedValue = 100000000;
+export const UNLIMITED_ADD_ON_QUANTITY = 100000000;
 
 export function validateName(name: string | null, item: string): string {
   if (name === null || name === undefined) {
@@ -986,7 +987,7 @@ export function validateSubscriptionConstraintMinQuantity(
 }
 
 export function validateSubscriptionConstraintMaxQuantity(subscriptionConstraintMaxQuantity: number | undefined, minQuantity: number): number {
-  subscriptionConstraintMaxQuantity ??= unlimitedValue;
+  subscriptionConstraintMaxQuantity ??= UNLIMITED_ADD_ON_QUANTITY;
 
   if (typeof subscriptionConstraintMaxQuantity !== 'number') {
     throw new TypeError(`The subscriptionConstraintMaxQuantity field must be a number. Received: ${subscriptionConstraintMaxQuantity}`);

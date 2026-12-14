@@ -32,6 +32,17 @@ export enum DZNKeywords {
   AddOnsAvailableFor = 'addons_available_for',
   AddOnsDependsOn = 'addons_depends_on',
   AddOnsExcludes = 'addons_excludes',
+  RequestedFeatures = 'requested_features',
+  RequestedUsageLimits = 'requested_usage_limits',
+  AddOnQuantityMin = 'addon_quantity_min',
+  AddOnQuantityMax = 'addon_quantity_max',
+  AddOnQuantityStep = 'addon_quantity_step',
+  PlanPricesInCents = 'plans_prices_cent',
+  AddOnPricesInCents = 'addons_prices_cent',
+  MinPriceInCents = 'min_price_cents',
+  MaxPriceInCents = 'max_price_cents',
+  MaxSubscriptionSize = 'max_subscription_size',
+  UnboundedCostAddOns = 'unbounded_cost_addons',
 }
 
 export function saveDZNfile(source: string, savePath: string): void {

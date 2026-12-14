@@ -25,6 +25,19 @@ deno add npm:pricing4ts
 ## Key Components
 As the library is still under development, it only allows to parse a Pricing2Yaml file into a Pricing object and vice versa, using the methods: `retrievePricingFromYaml` and `writePricingToYaml` respectively.
 
+## Optimizing a subscription
+
+```ts
+import { PricingService, retrievePricingFromText } from 'pricing4ts/server';
+
+const service = new PricingService(retrievePricingFromText(pricingYaml));
+const optimum = await service.getOptimalSubscription({ usageLimits: { seats: 20 } });
+```
+
+MiniZinc minimizes cost by default. The second argument can be `'maximize'`. The result exposes the selected names in `subscription.addOns` and their unit counts in `subscription.addOnQuantities`. Scalable add-ons contribute their price and quota extension per unit. An explicit `maxSubscriptionSize` counts the plan and all purchased units. If a feasible paid add-on can be purchased without a quantity limit, a cost maximization requires a finite price or subscription size filter.
+
+The numeric `cost` is expressed in the pricing's currency. It is `null` when a selected price is non-numeric. The existing configuration space and its price analytics still measure combinations of plans and add-on presence.
+
 ## Contributions
 
 This project is part of the research activities of the [ISA Group](https://www.isa.us.es/3.0/). It is still under development and should be used with caution. We are not responsible for any damage caused by the use of this software. If you find any bugs or have any suggestions, please let us know by opening an issue in the [GitHub repository](https://github.com/Alex-GF/Pricing4TS/issues).

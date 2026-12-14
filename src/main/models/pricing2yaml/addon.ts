@@ -17,6 +17,12 @@ export interface AddOn {
   subscriptionConstraints: { minQuantity: number; maxQuantity: number, quantityStep: number };
 }
 
+export function isScalableAddOn(addOn: AddOn): boolean {
+  return Object.keys(addOn.features ?? {}).length === 0
+    && Object.keys(addOn.usageLimits ?? {}).length === 0
+    && Object.keys(addOn.usageLimitsExtensions ?? {}).length > 0;
+}
+
 export function getAddOnNames(addOns?: Record<string, AddOn>): string[] {
   if (!addOns) {
     return [];
@@ -155,7 +161,7 @@ export function calculateAddOnsDependsOnOExcludesMatrix(addOns?: Record<string, 
     const selectedField = field === "dependsOn" ? addOn.dependsOn : addOn.excludes;
     const row = [];
     if (!selectedField) {
-      row.push(new Array(Object.values(addOns).length).fill(0));
+      matrix.push(new Array(Object.keys(addOns).length).fill(0));
       continue;
     }
     for (const innerAddOn of Object.values(addOns)) {

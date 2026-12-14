@@ -147,20 +147,17 @@ function generateAddOnsChunks(pricing: Pricing): string {
     return '';
   }
 
-  if (!pricing.usageLimits) {
-    return '';
-  }
-
+  const usageLimits = pricing.usageLimits ?? {};
   const addOnNames = getAddOnNames(pricing.addOns);
   const planNames = getPlanNames(pricing.plans);
 
   const addOnsFeatureMatrix = calculateAddOnsFeaturesMatrix(pricing.features, pricing.addOns);
   const addOnsUsageLimitsMatrix = calculateAddOnsUsageLimitsMatrix(
-    pricing.usageLimits,
+    usageLimits,
     pricing.addOns
   );
   const addOnsUsageLimitsExtensionsMatrix = calculateAddOnsUsageLimitsExtensionsMatrix(
-    pricing.usageLimits,
+    usageLimits,
     pricing.addOns
   );
   const addOnsAvailableForMatrix = calculateAddOnAvailableForMatrix(planNames, pricing.addOns);
