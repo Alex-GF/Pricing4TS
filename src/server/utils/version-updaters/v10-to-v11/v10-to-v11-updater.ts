@@ -46,7 +46,7 @@ function _updateDayMonthYearToASingleField(
   const year = extractedPricing.year as number;
 
   try {
-    const createdAt = new Date(year, month - 1, day)
+    const createdAt = new Date(Date.UTC(year, month - 1, day))
       .toISOString()
       .split("T")[0]; // Formato yyyy-mm-dd
 
